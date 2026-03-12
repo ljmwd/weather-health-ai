@@ -1,65 +1,97 @@
-import Image from "next/image";
+// src/app/page.tsx
+'use client';
+
+import { useState } from 'react';
 
 export default function Home() {
+  const [location, setLocation] = useState('101010100');
+  const [report, setReport] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleGenerate = async () => {
+    setLoading(true);
+    setError('');
+    setReport(null);
+
+    try {
+      // 第一步：拉天气
+      const weatherRes = await fetch('/api/fetch-weather', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ location })
+      });
+
+      if (!weatherRes.ok) throw new Error('拉取天气失败');
+
+      const weatherData = await weatherRes.json();
+
+      if (!weatherData.success) throw new Error(weatherData.error || '天气异常');
+
+      // 第二步：AI 分析
+      const analyzeRes = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ weatherData })
+      });
+
+      if (!analyzeRes.ok) throw new Error('AI 分析失败');
+
+      const result = await analyzeRes.json();
+
+      if (!result.success) throw new Error(result.error || '报告生成失败');
+
+      setReport(result.report);
+    } catch (err: any) {
+      setError(err.message || '发生错误');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="min-h-screen bg-gray-100 flex flex-col items-center justify-center p-6">
+      <h1 className="text-4xl font-bold mb-10 text-gray-800">AI 天气健康顾问</h1>
+
+      <div className="w-full max-w-lg bg-white p-8 rounded-xl shadow-lg">
+        <label className="block mb-3 font-medium text-gray-700">
+          输入城市 Location ID（例如北京：101010100）
+        </label>
+        <input
+          type="text"
+          value={location}
+          onChange={(e) => setLocation(e.target.value)}
+          className="w-full p-3 border border-gray-300 rounded-lg mb-6 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          placeholder="101010100"
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+
+        <button
+          onClick={handleGenerate}
+          disabled={loading}
+          className={`w-full py-3 px-6 rounded-lg font-semibold text-white transition-colors ${
+            loading ? 'bg-gray-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'
+          }`}
+        >
+          {loading ? '生成中...' : '生成健康报告'}
+        </button>
+
+        {error && <p className="mt-4 text-red-600 text-center">{error}</p>}
+
+        {report && (
+          <div className="mt-8">
+            <h2 className="text-2xl font-semibold mb-4 text-gray-800">健康报告</h2>
+            <p className="font-bold text-lg mb-3">{report.summary}</p>
+            <ul className="space-y-3 mb-4">
+              {report.impacts?.map((item: any, i: number) => (
+                <li key={i} className="text-gray-700">
+                  <span className="font-medium">{item.factor}：</span> {item.effect}（{item.severity}风险）
+                </li>
+              ))}
+            </ul>
+            <p className="text-gray-600">{report.suggestions}</p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
