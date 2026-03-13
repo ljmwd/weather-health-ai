@@ -202,20 +202,19 @@ export default function Home() {
                 aria-label="城市名称"
                 disabled={loading}
               />
-
               <button
                 onClick={handleButtonClick}
                 disabled={loading}
-                className={`px-8 py-4 rounded-xl font-semibold text-white transition-all duration-300 transform hover:scale-105 active:scale-95 ${
+                className={`px-8 py-4 rounded-xl font-bold text-lg transition-all duration-300 transform hover:scale-105 active:scale-95 ${
                   loading
-                    ? 'bg-blue-400 cursor-not-allowed shadow-lg'
-                    : 'bg-white text-blue-700 hover:bg-blue-50 shadow-xl'
+                    ? 'bg-blue-500 text-white cursor-not-allowed shadow-lg'
+                    : 'bg-white text-blue-600 border-2 border-blue-600 hover:bg-blue-50 shadow-xl'
                 }`}
                 aria-disabled={loading}
               >
                 {loading ? (
                   <span className="flex items-center justify-center gap-2">
-                    <span className="animate-spin h-5 w-5 border-2 border-blue-700 border-t-transparent rounded-full"></span>
+                    <span className="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full"></span>
                     生成中...
                   </span>
                 ) : (
